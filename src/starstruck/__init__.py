@@ -48,6 +48,11 @@ def main() -> None:
             elif event.type == pygame.KEYUP:
                 if event.key == pygame.K_ESCAPE:
                     running = False
+                elif event.key == pygame.K_r:
+                    for i in range(GRID_H):
+                        for j in range(GRID_W):
+                            grid[i][j] = 0
+            
             elif event.type == pygame.MOUSEBUTTONUP:
                 if event.button == 1:
                     continuous_cross = False
@@ -125,8 +130,9 @@ def main() -> None:
                     bottom = top + block_h - block_margin*2
                     right = left + block_w - block_margin*2
                     
-                    # color = 0xf38ba8
-                    color = 0x11111b
+                    
+                    color = 0xf38ba8
+                    pygame.draw.aacircle(screen, 0x1e1e2e, (x * block_w + block_w*0.5, y * block_h + block_h*0.5), block_w*0.5 - 10)
                     pygame.draw.aaline(screen, color, (left, top), (right, bottom), 3)
                     pygame.draw.aaline(screen, color, (right, top), (left, bottom), 3)
                 
@@ -138,6 +144,7 @@ def main() -> None:
                     x1 = cx
                     y1 = cy - block_w * 0.5 + 14
                     
+                    # pre-calculate the points
                     points: list[tuple[float, float]] = [];
                     for i in range(5):
                         angle = i/5 * math.tau
@@ -149,10 +156,12 @@ def main() -> None:
                         
                         points.append((new_x, new_y))
                     
+                    pygame.draw.aacircle(screen, 0x1e1e2e, (cx, cy), block_w*0.5 - 10)
+                    
+                    # draw the lines
                     for i in range(5):
                         i1 = (i + 2) % 5
-                        # pygame.draw.aaline(screen, 0xf9e2af, points[i], points[i1])
-                        pygame.draw.aaline(screen, 0x11111b, points[i], points[i1], 3)
+                        pygame.draw.aaline(screen, 0xf9e2af, points[i], points[i1], 3)
         
         # check for win
         star_Xs = set()
