@@ -37,6 +37,9 @@ def main() -> None:
     block_margin_ratio = 0.3
     block_margin = block_w * block_margin_ratio
     
+    continuous_cross = False
+    continuous_clear = False
+    
     running = True
     while running:
         for event in pygame.event.get():
@@ -47,14 +50,50 @@ def main() -> None:
                     running = False
             elif event.type == pygame.MOUSEBUTTONUP:
                 if event.button == 1:
+                    continuous_cross = False
+                
+                elif event.button == 3:
+                    continuous_clear = False
+                    
+            elif event.type == pygame.MOUSEBUTTONDOWN:
+                if event.button == 1:
                     mouse_x, mouse_y = event.pos
                     grid_x = int(mouse_x // block_w)
                     grid_y = int(mouse_y // block_h)
                     
+                    if grid[grid_y][grid_x] == 0:
+                        continuous_cross = True
+                    
                     grid[grid_y][grid_x] = (grid[grid_y][grid_x] + 1) % 3
                 
                 elif event.button == 3:
+                    mouse_x, mouse_y = event.pos
+                    grid_x = int(mouse_x // block_w)
+                    grid_y = int(mouse_y // block_h)
+                    
+                    if grid[grid_y][grid_x] == 1:
+                        continuous_clear = True
+                    
                     grid[grid_y][grid_x] = 0
+                    
+        
+        if continuous_cross:
+            mouse_x, mouse_y = pygame.mouse.get_pos()
+            if 0 <= mouse_x < WIDTH and 0 <= mouse_y < HEIGHT:
+                grid_x = int(mouse_x // block_w)
+                grid_y = int(mouse_y // block_h)
+                
+                if grid[grid_y][grid_x] == 0:
+                    grid[grid_y][grid_x] = 1
+            
+        
+        elif continuous_clear:
+            mouse_x, mouse_y = pygame.mouse.get_pos()
+            if 0 <= mouse_x < WIDTH and 0 <= mouse_y < HEIGHT:
+                grid_x = int(mouse_x // block_w)
+                grid_y = int(mouse_y // block_h)
+                
+                grid[grid_y][grid_x] = 0
         
         # fill the background
         screen.fill(0x1e1e2e)
@@ -88,8 +127,8 @@ def main() -> None:
                     
                     # color = 0xf38ba8
                     color = 0x11111b
-                    pygame.draw.aaline(screen, color, (left, top), (right, bottom))
-                    pygame.draw.aaline(screen, color, (right, top), (left, bottom))
+                    pygame.draw.aaline(screen, color, (left, top), (right, bottom), 3)
+                    pygame.draw.aaline(screen, color, (right, top), (left, bottom), 3)
                 
                 elif grid[y][x] == 2:
                     # draw a star
@@ -113,7 +152,7 @@ def main() -> None:
                     for i in range(5):
                         i1 = (i + 2) % 5
                         # pygame.draw.aaline(screen, 0xf9e2af, points[i], points[i1])
-                        pygame.draw.aaline(screen, 0x11111b, points[i], points[i1])
+                        pygame.draw.aaline(screen, 0x11111b, points[i], points[i1], 3)
         
         # check for win
         star_Xs = set()
