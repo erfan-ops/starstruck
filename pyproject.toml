@@ -4,6 +4,7 @@ version = "0.1.0"
 description = "StarStruck game"
 requires-python = ">=3.14"
 dependencies = [
+    "numpy>=2.5.4",
     "pygame-ce>=2.5.8",
 ]
 

@@ -1,23 +1,21 @@
 import math
 
+import numpy as np
 import pygame
 
 
 def main() -> None:
     pygame.init()
     
-    WIDTH = 800
-    HEIGHT = 800
-    GRID_W = 10
-    GRID_H = 10
+    WINDOW_SIZE = 800
+    GRID_SIZE = 10
     
-    block_w = WIDTH / GRID_W
-    block_h = HEIGHT / GRID_H
+    BLOCK_SIZE = WINDOW_SIZE / GRID_SIZE
+    H_BLOCK_SIZE = BLOCK_SIZE * 0.5
     
-    row = [0] * GRID_W
-    grid = [row.copy() for _ in range(GRID_H)]
+    grid = np.zeros((GRID_SIZE, GRID_SIZE), dtype=np.uint8)
     
-    grid_colors_map = [
+    grid_colors_map = np.array([
         [0, 0, 0, 0, 0, 0, 0, 8, 9, 9],
         [0, 0, 0, 0, 0, 0, 8, 8, 8, 9],
         [0, 0, 6, 0, 6, 5, 8, 5, 8, 9],
@@ -28,14 +26,19 @@ def main() -> None:
         [1, 1, 3, 3, 3, 4, 4, 4, 7, 7],
         [1, 1, 1, 1, 1, 2, 2, 2, 7, 7],
         [1, 1, 1, 1, 1, 1, 2, 2, 2, 7],
-    ]
-    grid_colors = [0xb4befe, 0xf38ba8, 0x94e2d5, 0x6c7086, 0xfab387, 0xf9e2af, 0xeba0ac, 0x89b4fa, 0xf5e0dc, 0xa6e3a1]
+    ], dtype=np.uint8)
+    assert len(grid_colors_map) == GRID_SIZE
     
-    screen = pygame.display.set_mode((WIDTH, HEIGHT))
+    grid_colors = [0xb4befe, 0xf38ba8, 0x94e2d5, 0x6c7086, 0xfab387, 0xf9e2af, 0xeba0ac, 0x89b4fa, 0xf5e0dc, 0xa6e3a1]
+    assert len(grid_colors) == GRID_SIZE
+    
+    cover = np.zeros((GRID_SIZE, GRID_SIZE), dtype=np.uint8)
+    
+    screen = pygame.display.set_mode((WINDOW_SIZE, WINDOW_SIZE))
     clock = pygame.time.Clock()
     
     block_margin_ratio = 0.3
-    block_margin = block_w * block_margin_ratio
+    block_margin = BLOCK_SIZE * block_margin_ratio
     
     continuous_cross = False
     continuous_clear = False
@@ -49,9 +52,9 @@ def main() -> None:
                 if event.key == pygame.K_ESCAPE:
                     running = False
                 elif event.key == pygame.K_r:
-                    for i in range(GRID_H):
-                        for j in range(GRID_W):
-                            grid[i][j] = 0
+                    for i in range(GRID_SIZE):
+                        for j in range(GRID_SIZE):
+                            grid[i, j] = 0
             
             elif event.type == pygame.MOUSEBUTTONUP:
                 if event.button == 1:
@@ -63,86 +66,106 @@ def main() -> None:
             elif event.type == pygame.MOUSEBUTTONDOWN:
                 if event.button == 1:
                     mouse_x, mouse_y = event.pos
-                    grid_x = int(mouse_x // block_w)
-                    grid_y = int(mouse_y // block_h)
+                    grid_x = int(mouse_x // BLOCK_SIZE)
+                    grid_y = int(mouse_y // BLOCK_SIZE)
                     
-                    if grid[grid_y][grid_x] == 0:
+                    if grid[grid_y, grid_x] == 0:
                         continuous_cross = True
                     
-                    grid[grid_y][grid_x] = (grid[grid_y][grid_x] + 1) % 3
+                    grid[grid_y, grid_x] = (grid[grid_y, grid_x] + 1) % 3
+                    
+                    if grid[grid_y, grid_x] == 2:
+                        cover[grid_y, grid[grid_y, :] < 3] += 1
+                        cover[grid[:, grid_x] < 3, grid_x] += 1
+                        diags = [(grid_y-1, grid_x-1), (grid_y-1, grid_x+1), (grid_y+1, grid_x-1), (grid_y+1, grid_x+1)]
+                        for rr, cc in diags:
+                            if 0 <= rr < GRID_SIZE and 0 <= cc < GRID_SIZE and grid[rr, cc] < 3:
+                                cover[rr, cc] += 1
+                        
+                        # cover[grid_y, grid_x] -= 1
+                    
+                    if grid[grid_y, grid_x] == 0:
+                        cover[grid_y, cover[grid_y, :] > 0] -= 1
+                        cover[cover[:, grid_x] > 0, grid_x] -= 1
+                        diags = [(grid_y-1, grid_x-1), (grid_y-1, grid_x+1), (grid_y+1, grid_x-1), (grid_y+1, grid_x+1)]
+                        for rr, cc in diags:
+                            if 0 <= rr < GRID_SIZE and 0 <= cc < GRID_SIZE and cover[rr, cc] > 0:
+                                cover[rr, cc] -= 1
+                        
+                        # cover[grid_y, grid_x] += 1
                 
                 elif event.button == 3:
                     mouse_x, mouse_y = event.pos
-                    grid_x = int(mouse_x // block_w)
-                    grid_y = int(mouse_y // block_h)
+                    grid_x = int(mouse_x // BLOCK_SIZE)
+                    grid_y = int(mouse_y // BLOCK_SIZE)
                     
-                    if grid[grid_y][grid_x] == 1:
+                    if grid[grid_y, grid_x] == 1:
                         continuous_clear = True
                     
-                    grid[grid_y][grid_x] = 0
+                    grid[grid_y, grid_x] = 0
                     
         
         if continuous_cross:
             mouse_x, mouse_y = pygame.mouse.get_pos()
-            if 0 <= mouse_x < WIDTH and 0 <= mouse_y < HEIGHT:
-                grid_x = int(mouse_x // block_w)
-                grid_y = int(mouse_y // block_h)
+            if 0 <= mouse_x < WINDOW_SIZE and 0 <= mouse_y < WINDOW_SIZE:
+                grid_x = int(mouse_x // BLOCK_SIZE)
+                grid_y = int(mouse_y // BLOCK_SIZE)
                 
-                if grid[grid_y][grid_x] == 0:
-                    grid[grid_y][grid_x] = 1
+                if grid[grid_y, grid_x] == 0:
+                    grid[grid_y, grid_x] = 1
             
         
         elif continuous_clear:
             mouse_x, mouse_y = pygame.mouse.get_pos()
-            if 0 <= mouse_x < WIDTH and 0 <= mouse_y < HEIGHT:
-                grid_x = int(mouse_x // block_w)
-                grid_y = int(mouse_y // block_h)
+            if 0 <= mouse_x < WINDOW_SIZE and 0 <= mouse_y < WINDOW_SIZE:
+                grid_x = int(mouse_x // BLOCK_SIZE)
+                grid_y = int(mouse_y // BLOCK_SIZE)
                 
-                grid[grid_y][grid_x] = 0
+                grid[grid_y, grid_x] = 0
         
         # fill the background
         screen.fill(0x1e1e2e)
         
         # draw level
-        for y in range(GRID_H):
-            for x in range(GRID_W):
-                color = grid_colors[grid_colors_map[y][x]]
-                draw_x = x * block_w
-                draw_y = y * block_h
+        for y in range(GRID_SIZE):
+            for x in range(GRID_SIZE):
+                color = grid_colors[grid_colors_map[y, x]]
+                draw_x = x * BLOCK_SIZE
+                draw_y = y * BLOCK_SIZE
                 
-                pygame.draw.rect(screen, color, (draw_x, draw_y, block_w, block_h))
+                pygame.draw.rect(screen, color, (draw_x, draw_y, BLOCK_SIZE, BLOCK_SIZE))
         
         # drawing grid lines
-        for i in range(1, GRID_W):
-            x = block_w * i
-            pygame.draw.aaline(screen, 0x1e1e2e, (x, 0), (x, HEIGHT))
+        for i in range(1, GRID_SIZE):
+            x = BLOCK_SIZE * i
+            pygame.draw.aaline(screen, 0x1e1e2e, (x, 0), (x, WINDOW_SIZE))
         
-        for i in range(1, GRID_H):
-            y = block_h * i
-            pygame.draw.aaline(screen, 0x1e1e2e, (0, y), (WIDTH, y))
+        for i in range(1, GRID_SIZE):
+            y = BLOCK_SIZE * i
+            pygame.draw.aaline(screen, 0x1e1e2e, (0, y), (WINDOW_SIZE, y))
         
-        for y in range(GRID_H):
-            for x in range(GRID_W):
-                if grid[y][x] == 1:
+        for y in range(GRID_SIZE):
+            for x in range(GRID_SIZE):
+                if grid[y, x] == 1:
                     # draw a cross
-                    top = y * block_h + block_margin
-                    left = x * block_w + block_margin
-                    bottom = top + block_h - block_margin*2
-                    right = left + block_w - block_margin*2
+                    top = y * BLOCK_SIZE + block_margin
+                    left = x * BLOCK_SIZE + block_margin
+                    bottom = top + BLOCK_SIZE - block_margin*2
+                    right = left + BLOCK_SIZE - block_margin*2
                     
                     
                     color = 0xf38ba8
-                    pygame.draw.aacircle(screen, 0x1e1e2e, (x * block_w + block_w*0.5, y * block_h + block_h*0.5), block_w*0.5 - 10)
+                    pygame.draw.aacircle(screen, 0x1e1e2e, (x * BLOCK_SIZE + H_BLOCK_SIZE, y * BLOCK_SIZE + H_BLOCK_SIZE), H_BLOCK_SIZE - 10)
                     pygame.draw.aaline(screen, color, (left, top), (right, bottom), 3)
                     pygame.draw.aaline(screen, color, (right, top), (left, bottom), 3)
                 
-                elif grid[y][x] == 2:
+                elif grid[y, x] == 2:
                     # draw a star
-                    cx = x * block_w + block_w * 0.5
-                    cy = y * block_h + block_h * 0.5
+                    cx = x * BLOCK_SIZE + H_BLOCK_SIZE
+                    cy = y * BLOCK_SIZE + H_BLOCK_SIZE
                     
                     x1 = cx
-                    y1 = cy - block_w * 0.5 + 14
+                    y1 = cy - H_BLOCK_SIZE + 14
                     
                     # pre-calculate the points
                     points: list[tuple[float, float]] = [];
@@ -156,28 +179,41 @@ def main() -> None:
                         
                         points.append((new_x, new_y))
                     
-                    pygame.draw.aacircle(screen, 0x1e1e2e, (cx, cy), block_w*0.5 - 10)
+                    pygame.draw.aacircle(screen, 0x1e1e2e, (cx, cy), H_BLOCK_SIZE - 10)
                     
                     # draw the lines
                     for i in range(5):
                         i1 = (i + 2) % 5
                         pygame.draw.aaline(screen, 0xf9e2af, points[i], points[i1], 3)
+                
+                elif cover[y, x] > 0:
+                    # draw a transparent cross
+                    top = y * BLOCK_SIZE + block_margin
+                    left = x * BLOCK_SIZE + block_margin
+                    bottom = top + BLOCK_SIZE - block_margin*2
+                    right = left + BLOCK_SIZE - block_margin*2
+                    
+                    
+                    color = 0xa0a0a0
+                    pygame.draw.aacircle(screen, 0x3e3e4e, (x * BLOCK_SIZE + H_BLOCK_SIZE, y * BLOCK_SIZE + H_BLOCK_SIZE), H_BLOCK_SIZE - 10)
+                    pygame.draw.aaline(screen, color, (left, top), (right, bottom), 5)
+                    pygame.draw.aaline(screen, color, (right, top), (left, bottom), 5)
         
         # check for win
         star_Xs = set()
         star_Ys = set()
         star_colors = set()
-        for y in range(GRID_H):
-            for x in range(GRID_W):
-                if grid[y][x] == 2:
+        for y in range(GRID_SIZE):
+            for x in range(GRID_SIZE):
+                if grid[y, x] == 2:
                     star_Xs.add(x)
                     star_Ys.add(y)
-                    star_colors.add(grid_colors_map[y][x])
+                    star_colors.add(grid_colors_map[y, x])
         
-        if len(star_Xs) == GRID_W and len(star_Ys) == GRID_H and len(star_colors) == 10:
+        if len(star_Xs) == GRID_SIZE and len(star_Ys) == GRID_SIZE and len(star_colors) == GRID_SIZE:
             # display victory text
-            win_text_surface = pygame.font.Font("src/starstruck/IRANYekanX-ExtraBold.ttf", 60).render("Victory", True, 0x11111b)
-            screen.blit(win_text_surface, (WIDTH*0.5 - win_text_surface.width*0.5, HEIGHT*0.5 - win_text_surface.height*0.5))
+            win_text_surface = pygame.font.Font("src/starstruck/IRANYekanX-ExtraBold.ttf", 60).render("Victory", True, 0xcdd6f4ff)
+            screen.blit(win_text_surface, (WINDOW_SIZE*0.5 - win_text_surface.width*0.5, WINDOW_SIZE*0.5 - win_text_surface.height*0.5))
         
         pygame.display.flip()
         clock.tick(60)
