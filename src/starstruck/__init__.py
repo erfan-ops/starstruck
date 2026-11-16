@@ -3,8 +3,10 @@ import math
 import numpy as np
 import pygame
 
+from .levels import qwen_map
 
-class IncNeighbors:
+
+class MarkNeighbors:
     already_marked: set[tuple[int, int]]
     color_map: np.ndarray
     cover: np.ndarray
@@ -29,18 +31,6 @@ class IncNeighbors:
         if x < len(self.color_map)-1: self.increment_neighbors(x+1, y)
         if y > 0: self.increment_neighbors(x, y-1)
         if y < len(self.color_map)-1: self.increment_neighbors(x, y+1)
-
-class DecNeighbors:
-    already_marked: set[tuple[int, int]]
-    color_map: np.ndarray
-    cover: np.ndarray
-    color_id: int
-
-    def __init__(self, color_map, cover, color_id):
-        self.already_marked = set()
-        self.color_map = color_map
-        self.cover = cover
-        self.color_id = color_id
     
     def decrement_neighbors(self, x, y):
         if (x, y) in self.already_marked:
@@ -60,30 +50,21 @@ class DecNeighbors:
 def main() -> None:
     pygame.init()
     
-    WINDOW_SIZE = 800
-    GRID_SIZE = 10
+    WINDOW_SIZE = 900
+    
+    grid_colors_map = qwen_map
+
+    GRID_SIZE = len(grid_colors_map)
     
     BLOCK_SIZE = WINDOW_SIZE / GRID_SIZE
     H_BLOCK_SIZE = BLOCK_SIZE * 0.5
     
     grid = np.zeros((GRID_SIZE, GRID_SIZE), dtype=np.uint8)
-    
-    grid_colors_map = np.array([
-        [0, 0, 0, 0, 0, 0, 0, 8, 9, 9],
-        [0, 0, 0, 0, 0, 0, 8, 8, 8, 9],
-        [0, 0, 6, 0, 6, 5, 8, 5, 8, 9],
-        [0, 1, 6, 6, 6, 5, 5, 5, 7, 9],
-        [0, 1, 7, 7, 7, 7, 7, 7, 7, 7],
-        [1, 1, 3, 7, 3, 4, 7, 4, 7, 7],
-        [1, 1, 3, 7, 3, 4, 7, 4, 7, 7],
-        [1, 1, 3, 3, 3, 4, 4, 4, 7, 7],
-        [1, 1, 1, 1, 1, 2, 2, 2, 7, 7],
-        [1, 1, 1, 1, 1, 1, 2, 2, 2, 7],
-    ], dtype=np.uint8)
+
     assert len(grid_colors_map) == GRID_SIZE
     
-    grid_colors = [0xb4befe, 0xf38ba8, 0x94e2d5, 0x6c7086, 0xfab387, 0xf9e2af, 0xeba0ac, 0x89b4fa, 0xf5e0dc, 0xa6e3a1]
-    assert len(grid_colors) == GRID_SIZE
+    grid_colors = [0xb4befe, 0xf38ba8, 0x94e2d5, 0x6c7086, 0xfab387, 0xf9e2af, 0xeba0ac, 0x89b4fa, 0xf5e0dc, 0xa6e3a1, 0xffa0ff, 0xa0ff00]
+    assert len(grid_colors) >= GRID_SIZE
     
     cover = np.zeros((GRID_SIZE, GRID_SIZE), dtype=np.uint8)
     
@@ -124,7 +105,8 @@ def main() -> None:
                     if grid[grid_y, grid_x] == 0:
                         continuous_cross = True
                     
-                    grid[grid_y, grid_x] = (grid[grid_y, grid_x] + 1) % 3
+                    if grid[grid_y, grid_x] != 1 or cover[grid_y, grid_x] <= 0:
+                        grid[grid_y, grid_x] = (grid[grid_y, grid_x] + 1) % 3
                     
                     if grid[grid_y, grid_x] == 2:
                         cover[grid_y, grid[grid_y, :] < 3] += 1
@@ -134,10 +116,8 @@ def main() -> None:
                             if 0 <= rr < GRID_SIZE and 0 <= cc < GRID_SIZE and grid[rr, cc] < 3:
                                 cover[rr, cc] += 1
                         
-                        incrementor = IncNeighbors(grid_colors_map, cover, grid_colors_map[grid_y, grid_x])
+                        incrementor = MarkNeighbors(grid_colors_map, cover, grid_colors_map[grid_y, grid_x])
                         incrementor.increment_neighbors(grid_x, grid_y)
-                        
-                        # cover[grid_y, grid_x] -= 1
                     
                     if grid[grid_y, grid_x] == 0:
                         cover[grid_y, cover[grid_y, :] > 0] -= 1
@@ -147,10 +127,8 @@ def main() -> None:
                             if 0 <= rr < GRID_SIZE and 0 <= cc < GRID_SIZE and cover[rr, cc] > 0:
                                 cover[rr, cc] -= 1
                         
-                        decrementor = DecNeighbors(grid_colors_map, cover, grid_colors_map[grid_y, grid_x])
+                        decrementor = MarkNeighbors(grid_colors_map, cover, grid_colors_map[grid_y, grid_x])
                         decrementor.decrement_neighbors(grid_x, grid_y)
-                        
-                        # cover[grid_y, grid_x] += 1
                 
                 elif event.button == 3:
                     mouse_x, mouse_y = event.pos
@@ -212,8 +190,8 @@ def main() -> None:
                     right = left + BLOCK_SIZE - block_margin*2
                     
                     
-                    color = 0xf38ba8
-                    pygame.draw.aacircle(screen, 0x1e1e2e, (x * BLOCK_SIZE + H_BLOCK_SIZE, y * BLOCK_SIZE + H_BLOCK_SIZE), H_BLOCK_SIZE - 10)
+                    color = 0x101010
+                    # pygame.draw.aacircle(screen, 0x1e1e2e, (x * BLOCK_SIZE + H_BLOCK_SIZE, y * BLOCK_SIZE + H_BLOCK_SIZE), H_BLOCK_SIZE - 10)
                     pygame.draw.aaline(screen, color, (left, top), (right, bottom), 3)
                     pygame.draw.aaline(screen, color, (right, top), (left, bottom), 3)
                 
@@ -245,17 +223,17 @@ def main() -> None:
                         pygame.draw.aaline(screen, 0xf9e2af, points[i], points[i1], 3)
                 
                 elif cover[y, x] > 0:
-                    # draw a transparent cross
+                    # draw a cross
                     top = y * BLOCK_SIZE + block_margin
                     left = x * BLOCK_SIZE + block_margin
                     bottom = top + BLOCK_SIZE - block_margin*2
                     right = left + BLOCK_SIZE - block_margin*2
                     
                     
-                    color = 0xa0a0a0
-                    pygame.draw.aacircle(screen, 0x3e3e4e, (x * BLOCK_SIZE + H_BLOCK_SIZE, y * BLOCK_SIZE + H_BLOCK_SIZE), H_BLOCK_SIZE - 10)
-                    pygame.draw.aaline(screen, color, (left, top), (right, bottom), 5)
-                    pygame.draw.aaline(screen, color, (right, top), (left, bottom), 5)
+                    color = 0x000000
+                    # pygame.draw.aacircle(screen, 0x3e3e4e, (x * BLOCK_SIZE + H_BLOCK_SIZE, y * BLOCK_SIZE + H_BLOCK_SIZE), H_BLOCK_SIZE - 10)
+                    pygame.draw.aaline(screen, color, (left, top), (right, bottom), 3)
+                    pygame.draw.aaline(screen, color, (right, top), (left, bottom), 3)
         
         # check for win
         star_Xs = set()
