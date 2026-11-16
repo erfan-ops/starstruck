@@ -4,6 +4,59 @@ import numpy as np
 import pygame
 
 
+class IncNeighbors:
+    already_marked: set[tuple[int, int]]
+    color_map: np.ndarray
+    cover: np.ndarray
+    color_id: int
+
+    def __init__(self, color_map, cover, color_id):
+        self.already_marked = set()
+        self.color_map = color_map
+        self.cover = cover
+        self.color_id = color_id
+    
+    def increment_neighbors(self, x, y):
+        if (x, y) in self.already_marked:
+            return
+        if self.color_map[y, x] != self.color_id:
+            return
+        
+        self.already_marked.add((x, y))
+        self.cover[y, x] += 1
+
+        if x > 0: self.increment_neighbors(x-1, y)
+        if x < len(self.color_map)-1: self.increment_neighbors(x+1, y)
+        if y > 0: self.increment_neighbors(x, y-1)
+        if y < len(self.color_map)-1: self.increment_neighbors(x, y+1)
+
+class DecNeighbors:
+    already_marked: set[tuple[int, int]]
+    color_map: np.ndarray
+    cover: np.ndarray
+    color_id: int
+
+    def __init__(self, color_map, cover, color_id):
+        self.already_marked = set()
+        self.color_map = color_map
+        self.cover = cover
+        self.color_id = color_id
+    
+    def decrement_neighbors(self, x, y):
+        if (x, y) in self.already_marked:
+            return
+        if self.color_map[y, x] != self.color_id:
+            return
+        
+        self.already_marked.add((x, y))
+        self.cover[y, x] -= 1
+
+        if x > 0: self.decrement_neighbors(x-1, y)
+        if x < len(self.color_map)-1: self.decrement_neighbors(x+1, y)
+        if y > 0: self.decrement_neighbors(x, y-1)
+        if y < len(self.color_map)-1: self.decrement_neighbors(x, y+1)
+
+
 def main() -> None:
     pygame.init()
     
@@ -52,9 +105,8 @@ def main() -> None:
                 if event.key == pygame.K_ESCAPE:
                     running = False
                 elif event.key == pygame.K_r:
-                    for i in range(GRID_SIZE):
-                        for j in range(GRID_SIZE):
-                            grid[i, j] = 0
+                    grid = np.zeros((GRID_SIZE, GRID_SIZE), dtype=np.uint8)
+                    cover = np.zeros((GRID_SIZE, GRID_SIZE), dtype=np.uint8)
             
             elif event.type == pygame.MOUSEBUTTONUP:
                 if event.button == 1:
@@ -82,6 +134,9 @@ def main() -> None:
                             if 0 <= rr < GRID_SIZE and 0 <= cc < GRID_SIZE and grid[rr, cc] < 3:
                                 cover[rr, cc] += 1
                         
+                        incrementor = IncNeighbors(grid_colors_map, cover, grid_colors_map[grid_y, grid_x])
+                        incrementor.increment_neighbors(grid_x, grid_y)
+                        
                         # cover[grid_y, grid_x] -= 1
                     
                     if grid[grid_y, grid_x] == 0:
@@ -91,6 +146,9 @@ def main() -> None:
                         for rr, cc in diags:
                             if 0 <= rr < GRID_SIZE and 0 <= cc < GRID_SIZE and cover[rr, cc] > 0:
                                 cover[rr, cc] -= 1
+                        
+                        decrementor = DecNeighbors(grid_colors_map, cover, grid_colors_map[grid_y, grid_x])
+                        decrementor.decrement_neighbors(grid_x, grid_y)
                         
                         # cover[grid_y, grid_x] += 1
                 
