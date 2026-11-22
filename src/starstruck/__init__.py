@@ -3,7 +3,7 @@ import math
 import numpy as np
 import pygame
 
-from .levels import qwen_map
+from .levels import LEVEL_14
 
 
 class MarkNeighbors:
@@ -50,9 +50,9 @@ class MarkNeighbors:
 def main() -> None:
     pygame.init()
     
-    WINDOW_SIZE = 900
+    WINDOW_SIZE = 1050
     
-    grid_colors_map = qwen_map
+    grid_colors_map = LEVEL_14
 
     GRID_SIZE = len(grid_colors_map)
     
@@ -63,7 +63,12 @@ def main() -> None:
 
     assert len(grid_colors_map) == GRID_SIZE
     
-    grid_colors = [0xb4befe, 0xf38ba8, 0x94e2d5, 0x6c7086, 0xfab387, 0xf9e2af, 0xeba0ac, 0x89b4fa, 0xf5e0dc, 0xa6e3a1, 0xffa0ff, 0xa0ff00]
+    grid_colors = [
+        0xb4befe, 0xf38ba8, 0x94e2d5, 0x6c7086,
+        0xfab387, 0xf9e2af, 0xeba0ac, 0x89b4fa,
+        0xf5e0dc, 0xa6e3a1, 0xffa0ff, 0xa0ff00,
+        0xff0000, 0xff00ff, 0x00ffff, 0x0000ff
+    ]
     assert len(grid_colors) >= GRID_SIZE
     
     cover = np.zeros((GRID_SIZE, GRID_SIZE), dtype=np.uint8)
@@ -138,6 +143,17 @@ def main() -> None:
                     if grid[grid_y, grid_x] == 1:
                         continuous_clear = True
                     
+                    if grid[grid_y, grid_x] == 2:
+                        cover[grid_y, cover[grid_y, :] > 0] -= 1
+                        cover[cover[:, grid_x] > 0, grid_x] -= 1
+                        diags = [(grid_y-1, grid_x-1), (grid_y-1, grid_x+1), (grid_y+1, grid_x-1), (grid_y+1, grid_x+1)]
+                        for rr, cc in diags:
+                            if 0 <= rr < GRID_SIZE and 0 <= cc < GRID_SIZE and cover[rr, cc] > 0:
+                                cover[rr, cc] -= 1
+                        
+                        decrementor = MarkNeighbors(grid_colors_map, cover, grid_colors_map[grid_y, grid_x])
+                        decrementor.decrement_neighbors(grid_x, grid_y)
+
                     grid[grid_y, grid_x] = 0
                     
         
